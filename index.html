@@ -299,76 +299,39 @@ button.danger{color:var(--bad)}
     (notes?'<div class="n"><b>ملاحظات:</b><br>'+esc(notes)+'</div>':'')+'</body></html>';
   }
 
-  async function save(name,data){
-    var dl=null;
-    try{dl=await claude.use("downloads");}catch(e){}
-    if(!dl){say("الحفظ غير متاح في هذا العرض. افتح الرابط في المتصفح أو تطبيق Claude.");return;}
-    try{
-      await dl.save({filename:name,data:data});
-      say("تم الحفظ: "+name);
-    }catch(e){
-      say(e&&e.code==="declined"?"أُلغي الحفظ.":"تعذّر الحفظ.");
+  async function save(name, data) {
+  try {
+    let type = "application/octet-stream";
+
+    if (name.endsWith(".png")) {
+      type = "image/png";
+    } else if (name.endsWith(".html")) {
+      type = "text/html;charset=utf-8";
+    } else if (name.endsWith(".csv")) {
+      type = "text/csv;charset=utf-8";
     }
+
+    const blob = data instanceof Blob
+      ? data
+      : new Blob([data], { type });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = name;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+    say("تم تجهيز الملف للتنزيل: " + name);
+  } catch (error) {
+    console.error("Save error:", error);
+    say("حدث خطأ أثناء حفظ الملف.");
   }
-
-  async function screenshot(){
-    if(!window.html2canvas){say("تعذّر تحميل أداة اللقطة. تحقق من الاتصال وأعد المحاولة.");return;}
-    say("جارٍ إنشاء اللقطة...");
-    try{
-      var node=document.getElementById("capture");
-      var bg=getComputedStyle(document.body).backgroundColor;
-      var canvas=await html2canvas(node,{
-        scale:2,backgroundColor:bg,useCORS:false,logging:false,
-        onclone:function(doc){
-          doc.querySelectorAll("#capture input").forEach(function(i){
-            var s=doc.createElement("div"),cs=doc.defaultView.getComputedStyle(i);
-            s.textContent=i.value||"";
-            s.style.cssText="text-align:"+cs.textAlign+";font:"+cs.font+";color:"+cs.color+";padding:"+cs.padding+";min-height:1.4em";
-            if(i.closest("td")){s.style.textAlign="center";}
-            i.replaceWith(s);
-          });
-          doc.querySelectorAll("#capture textarea").forEach(function(a){
-            var s=doc.createElement("div");
-            s.textContent=a.value||"";
-            s.style.cssText="white-space:pre-wrap;padding:9px 11px;border:1px solid "+getComputedStyle(a).borderColor+";border-radius:10px;min-height:40px";
-            a.replaceWith(s);
-          });
-        }
-      });
-      var blob=await new Promise(function(res){canvas.toBlob(res,"image/png");});
-      if(!blob){say("تعذّر إنشاء الصورة.");return;}
-      await save("card-table-"+document.getElementById("date").value+".png",blob);
-    }catch(e){say("تعذّر إنشاء اللقطة.");}
-  }
-
-  document.getElementById("shot").onclick=screenshot;
-  document.getElementById("saveHtml").onclick=function(){
-    save("card-table-"+document.getElementById("date").value+".html",archiveHtml());
-  };
-  document.getElementById("saveCsv").onclick=function(){
-    save("card-table-"+document.getElementById("date").value+".csv",csv());
-  };
-  document.getElementById("reset").onclick=function(){
-    rows.forEach(function(r){r[1]=0;r[2]=[0,0,0,0];r[3]=0;r[4]=0;});
-    build();persist();say("تم تصفير كل الأرقام.");
-  };
-  ["date","by","notes"].forEach(function(id){document.getElementById(id).addEventListener("input",persist);});
-
-  document.addEventListener("focusin",function(e){
-    var t=e.target;
-    if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA")){
-      document.body.classList.add("typing");
-      setTimeout(function(){try{t.scrollIntoView({block:"center",behavior:"smooth"});}catch(x){}},350);
-    }
-  });
-  document.addEventListener("focusout",function(){
-    setTimeout(function(){
-      var a=document.activeElement;
-      if(!a||(a.tagName!=="INPUT"&&a.tagName!=="TEXTAREA"))document.body.classList.remove("typing");
-    },250);
-  });
-
-  restore();build();
 })();
 </script>
 </body>
