@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>جدول عدد البطاقات</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eef2f7;--card:#fff;--ink:#16212e;--muted:#66778b;--line:#dde4ec;
+  --head:#17325a;--head2:#244a80;--head-ink:#fff;--soft:#f3f6fa;--recv:#eaf2ff;
+  --accent:#1f6feb;--ok:#0f8a4b;--okbg:#e3f6ec;--bad:#c62828;--badbg:#fde8e8;--shadow:0 6px 24px rgba(23,50,90,.10);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0d141d;--card:#16202c;--ink:#e6edf5;--muted:#8fa1b5;--line:#2a3746;
+    --head:#1d3a63;--head2:#2b4a75;--soft:#1b2736;--recv:#1a2c47;
+    --accent:#5b9bff;--ok:#3ecf86;--okbg:#14352a;--bad:#ff7b7b;--badbg:#3a1d1f;--shadow:0 6px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0d141d;--card:#16202c;--ink:#e6edf5;--muted:#8fa1b5;--line:#2a3746;
+  --head:#1d3a63;--head2:#2b4a75;--soft:#1b2736;--recv:#1a2c47;
+  --accent:#5b9bff;--ok:#3ecf86;--okbg:#14352a;--bad:#ff7b7b;--badbg:#3a1d1f;--shadow:0 6px 24px rgba(0,0,0,.35);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:860px;margin:0 auto;padding:18px 12px 40px}
+body.typing .wrap{padding-bottom:60vh}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.banner{background:linear-gradient(135deg,var(--head),var(--head2));color:#fff;padding:18px 20px}
+.banner h1{font-size:1.25rem;margin:0 0 2px;font-weight:700}
+.banner p{margin:0;font-size:.82rem;opacity:.8}
+.body{padding:16px}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:4px;font-weight:600}
+.meta input,.note textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;
+  background:var(--soft);color:var(--ink);font:inherit}
+.meta input:focus,.note textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+.tablebox{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;table-layout:fixed;border-collapse:collapse;direction:ltr}
+th,td{padding:0;text-align:center;border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line)}
+th:last-child,td:last-child{border-inline-end:0}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+thead th{background:var(--head);color:var(--head-ink);padding:10px 2px;font-weight:600;font-size:.8rem;border-color:rgba(255,255,255,.12)}
+thead th small{display:block;font-weight:400;font-size:.68rem;opacity:.75}
+th.type{width:19%}
+tbody th{background:var(--soft);text-align:left;padding:10px 8px;font-weight:700;font-size:.8rem;overflow-wrap:anywhere}
+td input{width:100%;min-width:0;border:0;background:transparent;color:var(--ink);
+  -webkit-text-fill-color:var(--ink);caret-color:var(--accent);opacity:1;text-align:center;
+  font:inherit;font-size:1.05rem;font-weight:600;padding:12px 2px;outline:0;appearance:textfield;-moz-appearance:textfield}
+td input::-webkit-outer-spin-button,td input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+td input:focus{background:var(--recv);box-shadow:inset 0 0 0 2px var(--accent)}
+td.recv{background:var(--recv)}
+td.recv input{color:var(--accent);-webkit-text-fill-color:var(--accent);font-weight:700}
+td.tot{background:var(--soft);font-weight:700}
+td.rem{font-weight:700;font-size:1.05rem}
+td.rem.pos{color:var(--accent)}
+td.rem.zero{color:var(--ok);background:var(--okbg)}
+td.rem.neg{color:var(--bad);background:var(--badbg)}
+td.rem.none{color:var(--muted)}
+tfoot th,tfoot td{background:var(--head);color:var(--head-ink);font-weight:700;padding:11px 4px;border-color:rgba(255,255,255,.12);border-bottom:0}
+tfoot th{text-align:left;padding-left:8px;font-size:.8rem}
+tfoot td.rem{background:var(--head2);color:#fff}
+.sec{font-size:.82rem;font-weight:700;color:var(--muted);margin:18px 0 8px}
+td.dmg input{color:var(--bad);-webkit-text-fill-color:var(--bad)}
+td.ret input{color:var(--ok);-webkit-text-fill-color:var(--ok)}
+td.prn{font-weight:800;font-size:1.05rem;background:var(--okbg);color:var(--ok)}
+td.prn.warn{background:var(--badbg);color:var(--bad)}
+tfoot td.prn{background:var(--head2);color:#fff}
+.formula{margin-top:8px;font-size:.74rem;color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:.74rem;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px}
+.note{margin-top:14px}
+.note textarea{min-height:60px;resize:vertical}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button{font:inherit;font-size:.9rem;padding:10px 14px;border-radius:10px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--bad)}
+.status{margin-top:10px;font-size:.84rem;color:var(--muted);min-height:1.2em}
+@media (max-width:520px){
+  .banner{padding:14px}.body{padding:12px}
+  thead th{font-size:.68rem}thead th small{font-size:.58rem}
+  tbody th{font-size:.66rem;padding:8px 4px}
+  td input{font-size:.95rem;padding:11px 0}td.rem{font-size:.95rem}
+  tfoot th{font-size:.66rem}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="capture">
+    <div class="banner">
+      <h1>جدول عدد البطاقات حسب النوع</h1>
+      <p>اكتب المستلم ثم الوجبات والراجع والتالف، ويُحسب المتبقي والمطبوع تلقائياً.</p>
+    </div>
+    <div class="body">
+      <div class="meta">
+        <div><label for="date">التاريخ</label><input id="date" type="date"></div>
+        <div><label for="by">أعدّه</label><input id="by" type="text" placeholder="الاسم"></div>
+      </div>
+
+      <div class="tablebox">
+        <table id="t">
+          <thead><tr>
+            <th class="type">Card Type</th><th>Received<small>المستلم</small></th>
+            <th>1</th><th>2</th><th>3</th><th>4</th><th>Total</th><th>Remaining<small>المتبقي</small></th>
+          </tr></thead>
+          <tbody></tbody>
+          <tfoot><tr><th>TOTAL</th><td></td><td></td><td></td><td></td><td></td><td></td><td class="rem"></td></tr></tfoot>
+        </table>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--accent)"></i>متبقي</span>
+        <span><i style="background:var(--ok)"></i>تم توزيع الكل</span>
+        <span><i style="background:var(--bad)"></i>الموزّع أكثر من المستلم</span>
+      </div>
+
+      <div class="sec">الراجع والتالف والمطبوع</div>
+      <div class="tablebox">
+        <table id="t2">
+          <thead><tr>
+            <th class="type">Card Type</th><th>Received<small>المستلم</small></th>
+            <th>Returned<small>الراجع</small></th><th>Damaged<small>التالف</small></th><th>Printed<small>المطبوع</small></th>
+          </tr></thead>
+          <tbody></tbody>
+          <tfoot><tr><th>TOTAL</th><td></td><td></td><td></td><td class="prn"></td></tr></tfoot>
+        </table>
+      </div>
+      <div class="formula">المطبوع = المستلم − الراجع − التالف &nbsp;|&nbsp; المتبقي = المستلم − مجموع الوجبات (الجدول الأول مستقل عن الراجع والتالف)</div>
+
+      <div class="note">
+        <label for="notes">ملاحظات</label>
+        <textarea id="notes" placeholder="أي ملاحظات للأرشفة..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="shot">📷 لقطة شاشة للجدول</button>
+    <button id="saveHtml">حفظ نسخة أرشيف (HTML)</button>
+    <button id="saveCsv">تصدير Excel (CSV)</button>
+    <button class="danger" id="reset">تصفير الأرقام</button>
+  </div>
+  <div class="status" id="status"></div>
+</div>
+
+<script>
+(function(){
+  var KEY="card-table-v2",OLD="card-table-v1";
+  var rows=[["VSCO",0,[21,0,0,0],0,0],["RFD",0,[3,0,0,0],0,0],["GAMING",0,[2,0,0,0],0,0]];
+  var tbody=document.querySelector("#t tbody"),tbody2=document.querySelector("#t2 tbody"),foot2=document.querySelectorAll("#t2 tfoot td");
+  var foot=document.querySelectorAll("#t tfoot td");
+  var statusEl=document.getElementById("status");
+  var sum=function(a){return a.reduce(function(x,y){return x+y;},0);};
+  function say(m){statusEl.textContent=m;}
+  function num(v){return parseInt(v,10)||0;}
+
+  function remInfo(r){
+    var rem=r[1]-sum(r[2]);
+    if(!r[1]&&!sum(r[2]))return{t:"—",c:"none"};
+    if(!r[1])return{t:String(rem),c:"neg"};
+    return{t:String(rem),c:rem<0?"neg":rem===0?"zero":"pos"};
+  }
+
+  function mkInput(val,label,onChange){
+    var td=document.createElement("td"),inp=document.createElement("input");
+    inp.type="text";inp.inputMode="numeric";inp.pattern="[0-9]*";inp.autocomplete="off";
+    inp.setAttribute("enterkeyhint","next");inp.value=val?val:"";inp.setAttribute("aria-label",label);
+    inp.addEventListener("input",function(){
+      inp.value=inp.value.replace(/\D/g,"");onChange(num(inp.value));recalc();persist();
+    });
+    td.appendChild(inp);return td;
+  }
+
+  function printed(r){return r[1]-r[3]-r[4];}
+
+  function build(){
+    tbody.innerHTML="";tbody2.innerHTML="";
+    rows.forEach(function(r,i){
+      var tr=document.createElement("tr"),th=document.createElement("th");
+      th.textContent=r[0];tr.appendChild(th);
+      var rc=mkInput(r[1],r[0]+" - Received",function(v){rows[i][1]=v;});
+      rc.className="recv";tr.appendChild(rc);
+      r[2].forEach(function(v,j){
+        tr.appendChild(mkInput(v,r[0]+" - "+(j+1),function(x){rows[i][2][j]=x;}));
+      });
+      var tt=document.createElement("td");tt.className="tot";tr.appendChild(tt);
+      var rm=document.createElement("td");rm.className="rem";tr.appendChild(rm);
+      tbody.appendChild(tr);
+      var t2=document.createElement("tr"),h2=document.createElement("th");
+      h2.textContent=r[0];t2.appendChild(h2);
+      var d0=document.createElement("td");d0.className="tot";t2.appendChild(d0);
+      var rt=mkInput(r[3],r[0]+" - Returned",function(v){rows[i][3]=v;});rt.className="ret";t2.appendChild(rt);
+      var dm=mkInput(r[4],r[0]+" - Damaged",function(v){rows[i][4]=v;});dm.className="dmg";t2.appendChild(dm);
+      var pr=document.createElement("td");pr.className="prn";t2.appendChild(pr);
+      tbody2.appendChild(t2);
+    });
+    recalc();
+  }
+
+  function totals(){
+    var col=[0,0,0,0],g=0,rc=0,rt=0,dm=0;
+    rows.forEach(function(r){rc+=r[1];rt+=r[3];dm+=r[4];r[2].forEach(function(v,j){col[j]+=v;g+=v;});});
+    return{rc:rc,col:col,g:g,rt:rt,dm:dm,pr:rc-rt-dm,rem:rc-g};
+  }
+
+  function recalc(){
+    Array.prototype.forEach.call(tbody.rows,function(tr,i){
+      var tot=tr.cells[6],rem=tr.cells[7],info=remInfo(rows[i]);
+      tot.textContent=sum(rows[i][2]);
+      rem.textContent=info.t;rem.className="rem "+info.c;
+    });
+    Array.prototype.forEach.call(tbody2.rows,function(tr,i){
+      var r=rows[i],p=printed(r);
+      tr.cells[1].textContent=r[1];
+      tr.cells[4].textContent=p;
+      tr.cells[4].className="prn"+(p<0?" warn":"");
+    });
+    var t=totals();
+    foot2[0].textContent=t.rc;foot2[1].textContent=t.rt;foot2[2].textContent=t.dm;foot2[3].textContent=t.pr;
+    foot[0].textContent=t.rc;
+    t.col.forEach(function(v,j){foot[j+1].textContent=v;});
+    foot[5].textContent=t.g;
+    foot[6].textContent=t.rc||t.g?t.rem:"—";
+  }
+
+  function persist(){
+    try{
+      localStorage.setItem(KEY,JSON.stringify({
+        r:rows.map(function(r){return r[1];}),
+        v:rows.map(function(r){return r[2];}),
+        ret:rows.map(function(r){return r[3];}),
+        dmg:rows.map(function(r){return r[4];}),
+        date:document.getElementById("date").value,
+        by:document.getElementById("by").value,
+        notes:document.getElementById("notes").value
+      }));
+    }catch(e){}
+  }
+
+  function restore(){
+    var d=new Date(),p=function(n){return String(n).padStart(2,"0");};
+    document.getElementById("date").value=d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+    try{
+      var s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD)||"null");
+      if(s&&s.v&&s.v.length===rows.length){
+        s.v.forEach(function(a,i){rows[i][2]=a.map(num);rows[i][1]=s.r?num(s.r[i]):0;rows[i][3]=s.ret?num(s.ret[i]):0;rows[i][4]=s.dmg?num(s.dmg[i]):0;});
+        if(s.date)document.getElementById("date").value=s.date;
+        document.getElementById("by").value=s.by||"";
+        document.getElementById("notes").value=s.notes||"";
+      }
+    }catch(e){}
+  }
+
+  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+  function csv(){
+    var t=totals(),L=[["Card Type","Received",1,2,3,4,"Total","Returned","Damaged","Printed","Remaining"]];
+    rows.forEach(function(r){L.push([r[0],r[1]].concat(r[2],[sum(r[2]),r[3],r[4],printed(r),r[1]-sum(r[2])]));});
+    L.push(["TOTAL",t.rc].concat(t.col,[t.g,t.rt,t.dm,t.pr,t.rem]));
+    return "\ufeff"+L.map(function(r){return r.join(",");}).join("\r\n");
+  }
+
+  function archiveHtml(){
+    var t=totals(),date=document.getElementById("date").value,by=document.getElementById("by").value,
+        notes=document.getElementById("notes").value;
+    var colors={pos:"#1f6feb",zero:"#0f8a4b",neg:"#c62828",none:"#66778b"};
+    var body=rows.map(function(r){
+      var info=remInfo(r);
+      return "<tr><th>"+esc(r[0])+"</th><td class=r>"+(r[1]||"")+"</td>"+
+        r[2].map(function(v){return "<td>"+(v||"")+"</td>";}).join("")+
+        "<td class=t>"+sum(r[2])+"</td><td class=t style='color:"+colors[info.c]+"'>"+info.t+"</td></tr>";
+    }).join("");
+    var body2=rows.map(function(r){
+      return "<tr><th>"+esc(r[0])+"</th><td class=t>"+r[1]+"</td><td>"+(r[3]||"")+"</td><td>"+(r[4]||"")+"</td><td class=t>"+printed(r)+"</td></tr>";
+    }).join("");
+    return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Card Count '+esc(date)+'</title>'+
+    '<style>body{font-family:Segoe UI,Tahoma,sans-serif;max-width:760px;margin:30px auto;padding:0 16px;color:#16212e}'+
+    'h1{font-size:20px;margin:0 0 4px}.m{color:#66778b;font-size:13px;margin-bottom:16px}'+
+    'table{width:100%;border-collapse:collapse;direction:ltr;text-align:center}'+
+    'th,td{border:1px solid #c9d3de;padding:10px}thead th,tfoot th,tfoot td{background:#17325a;color:#fff}'+
+    'tbody th{background:#f3f6fa;text-align:left}td.t{background:#f3f6fa;font-weight:700}td.r{background:#eaf2ff;font-weight:700}'+
+    '.n{margin-top:16px;font-size:14px;white-space:pre-wrap}@media print{body{margin:0}}</style></head><body>'+
+    '<h1>جدول عدد البطاقات حسب النوع</h1><div class="m">التاريخ: '+esc(date)+(by?' &nbsp;|&nbsp; أعدّه: '+esc(by):'')+'</div>'+
+    '<table><thead><tr><th>Card Type</th><th>Received</th><th>1</th><th>2</th><th>3</th><th>4</th><th>Total</th><th>Remaining</th></tr></thead><tbody>'+body+
+    '</tbody><tfoot><tr><th>TOTAL</th><td>'+t.rc+'</td>'+t.col.map(function(v){return "<td>"+v+"</td>";}).join("")+'<td>'+t.g+'</td><td>'+t.rem+'</td></tr></tfoot></table>'+
+    '<h2 style="font-size:15px;margin:22px 0 8px">الراجع والتالف والمطبوع</h2><table><thead><tr><th>Card Type</th><th>Received</th><th>Returned</th><th>Damaged</th><th>Printed</th></tr></thead><tbody>'+body2+
+    '</tbody><tfoot><tr><th>TOTAL</th><td>'+t.rc+'</td><td>'+t.rt+'</td><td>'+t.dm+'</td><td>'+t.pr+'</td></tr></tfoot></table>'+
+    (notes?'<div class="n"><b>ملاحظات:</b><br>'+esc(notes)+'</div>':'')+'</body></html>';
+  }
+
+  async function save(name,data){
+    var dl=null;
+    try{dl=await claude.use("downloads");}catch(e){}
+    if(!dl){say("الحفظ غير متاح في هذا العرض. افتح الرابط في المتصفح أو تطبيق Claude.");return;}
+    try{
+      await dl.save({filename:name,data:data});
+      say("تم الحفظ: "+name);
+    }catch(e){
+      say(e&&e.code==="declined"?"أُلغي الحفظ.":"تعذّر الحفظ.");
+    }
+  }
+
+  async function screenshot(){
+    if(!window.html2canvas){say("تعذّر تحميل أداة اللقطة. تحقق من الاتصال وأعد المحاولة.");return;}
+    say("جارٍ إنشاء اللقطة...");
+    try{
+      var node=document.getElementById("capture");
+      var bg=getComputedStyle(document.body).backgroundColor;
+      var canvas=await html2canvas(node,{
+        scale:2,backgroundColor:bg,useCORS:false,logging:false,
+        onclone:function(doc){
+          doc.querySelectorAll("#capture input").forEach(function(i){
+            var s=doc.createElement("div"),cs=doc.defaultView.getComputedStyle(i);
+            s.textContent=i.value||"";
+            s.style.cssText="text-align:"+cs.textAlign+";font:"+cs.font+";color:"+cs.color+";padding:"+cs.padding+";min-height:1.4em";
+            if(i.closest("td")){s.style.textAlign="center";}
+            i.replaceWith(s);
+          });
+          doc.querySelectorAll("#capture textarea").forEach(function(a){
+            var s=doc.createElement("div");
+            s.textContent=a.value||"";
+            s.style.cssText="white-space:pre-wrap;padding:9px 11px;border:1px solid "+getComputedStyle(a).borderColor+";border-radius:10px;min-height:40px";
+            a.replaceWith(s);
+          });
+        }
+      });
+      var blob=await new Promise(function(res){canvas.toBlob(res,"image/png");});
+      if(!blob){say("تعذّر إنشاء الصورة.");return;}
+      await save("card-table-"+document.getElementById("date").value+".png",blob);
+    }catch(e){say("تعذّر إنشاء اللقطة.");}
+  }
+
+  document.getElementById("shot").onclick=screenshot;
+  document.getElementById("saveHtml").onclick=function(){
+    save("card-table-"+document.getElementById("date").value+".html",archiveHtml());
+  };
+  document.getElementById("saveCsv").onclick=function(){
+    save("card-table-"+document.getElementById("date").value+".csv",csv());
+  };
+  document.getElementById("reset").onclick=function(){
+    rows.forEach(function(r){r[1]=0;r[2]=[0,0,0,0];r[3]=0;r[4]=0;});
+    build();persist();say("تم تصفير كل الأرقام.");
+  };
+  ["date","by","notes"].forEach(function(id){document.getElementById(id).addEventListener("input",persist);});
+
+  document.addEventListener("focusin",function(e){
+    var t=e.target;
+    if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA")){
+      document.body.classList.add("typing");
+      setTimeout(function(){try{t.scrollIntoView({block:"center",behavior:"smooth"});}catch(x){}},350);
+    }
+  });
+  document.addEventListener("focusout",function(){
+    setTimeout(function(){
+      var a=document.activeElement;
+      if(!a||(a.tagName!=="INPUT"&&a.tagName!=="TEXTAREA"))document.body.classList.remove("typing");
+    },250);
+  });
+
+  restore();build();
+})();
+</script>
+</body>
+</html>
