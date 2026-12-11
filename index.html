@@ -44,14 +44,15 @@ label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:4px;font-w
 .meta input,.note textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;
   background:var(--soft);color:var(--ink);font:inherit}
 .meta input:focus,.note textarea:focus{outline:2px solid var(--accent);outline-offset:0}
-.tablebox{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tablebox{border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+#t{min-width:620px}
 table{width:100%;table-layout:fixed;border-collapse:collapse;direction:ltr}
 th,td{padding:0;text-align:center;border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line)}
 th:last-child,td:last-child{border-inline-end:0}
 tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
 thead th{background:var(--head);color:var(--head-ink);padding:10px 2px;font-weight:600;font-size:.8rem;border-color:rgba(255,255,255,.12)}
 thead th small{display:block;font-weight:400;font-size:.68rem;opacity:.75}
-th.type{width:19%}
+th.type{width:16%}
 tbody th{background:var(--soft);text-align:left;padding:10px 8px;font-weight:700;font-size:.8rem;overflow-wrap:anywhere}
 td input{width:100%;min-width:0;border:0;background:transparent;color:var(--ink);
   -webkit-text-fill-color:var(--ink);caret-color:var(--accent);opacity:1;text-align:center;
@@ -113,10 +114,10 @@ button.danger{color:var(--bad)}
         <table id="t">
           <thead><tr>
             <th class="type">Card Type</th><th>Received<small>المستلم</small></th>
-            <th>1</th><th>2</th><th>3</th><th>4</th><th>Total</th><th>Remaining<small>المتبقي</small></th>
+            <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>Total</th><th>Remaining<small>المتبقي</small></th>
           </tr></thead>
           <tbody></tbody>
-          <tfoot><tr><th>TOTAL</th><td></td><td></td><td></td><td></td><td></td><td></td><td class="rem"></td></tr></tfoot>
+          <tfoot><tr><th>TOTAL</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="rem"></td></tr></tfoot>
         </table>
       </div>
       <div class="legend">
@@ -157,7 +158,7 @@ button.danger{color:var(--bad)}
 <script>
 (function(){
   var KEY="card-table-v2",OLD="card-table-v1";
-  var rows=[["VSCO",0,[21,0,0,0],0,0],["RFD",0,[3,0,0,0],0,0],["GAMING",0,[2,0,0,0],0,0]];
+  var rows=[["VSCO",0,[21,0,0,0,0,0],0,0],["RFD",0,[3,0,0,0,0,0],0,0],["GAMING",0,[2,0,0,0,0,0],0,0]];
   var tbody=document.querySelector("#t tbody"),tbody2=document.querySelector("#t2 tbody"),foot2=document.querySelectorAll("#t2 tfoot td");
   var foot=document.querySelectorAll("#t tfoot td");
   var statusEl=document.getElementById("status");
@@ -209,14 +210,14 @@ button.danger{color:var(--bad)}
   }
 
   function totals(){
-    var col=[0,0,0,0],g=0,rc=0,rt=0,dm=0;
+    var col=[0,0,0,0,0,0],g=0,rc=0,rt=0,dm=0;
     rows.forEach(function(r){rc+=r[1];rt+=r[3];dm+=r[4];r[2].forEach(function(v,j){col[j]+=v;g+=v;});});
     return{rc:rc,col:col,g:g,rt:rt,dm:dm,pr:rc-rt-dm,rem:rc-g};
   }
 
   function recalc(){
     Array.prototype.forEach.call(tbody.rows,function(tr,i){
-      var tot=tr.cells[6],rem=tr.cells[7],info=remInfo(rows[i]);
+      var tot=tr.cells[8],rem=tr.cells[9],info=remInfo(rows[i]);
       tot.textContent=sum(rows[i][2]);
       rem.textContent=info.t;rem.className="rem "+info.c;
     });
@@ -230,8 +231,8 @@ button.danger{color:var(--bad)}
     foot2[0].textContent=t.rc;foot2[1].textContent=t.rt;foot2[2].textContent=t.dm;foot2[3].textContent=t.pr;
     foot[0].textContent=t.rc;
     t.col.forEach(function(v,j){foot[j+1].textContent=v;});
-    foot[5].textContent=t.g;
-    foot[6].textContent=t.rc||t.g?t.rem:"—";
+    foot[7].textContent=t.g;
+    foot[8].textContent=t.rc||t.g?t.rem:"—";
   }
 
   function persist(){
@@ -254,7 +255,7 @@ button.danger{color:var(--bad)}
     try{
       var s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD)||"null");
       if(s&&s.v&&s.v.length===rows.length){
-        s.v.forEach(function(a,i){rows[i][2]=a.map(num);rows[i][1]=s.r?num(s.r[i]):0;rows[i][3]=s.ret?num(s.ret[i]):0;rows[i][4]=s.dmg?num(s.dmg[i]):0;});
+        s.v.forEach(function(a,i){rows[i][2]=[0,1,2,3,4,5].map(function(j){return num(a[j]);});rows[i][1]=s.r?num(s.r[i]):0;rows[i][3]=s.ret?num(s.ret[i]):0;rows[i][4]=s.dmg?num(s.dmg[i]):0;});
         if(s.date)document.getElementById("date").value=s.date;
         document.getElementById("by").value=s.by||"";
         document.getElementById("notes").value=s.notes||"";
@@ -265,7 +266,7 @@ button.danger{color:var(--bad)}
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 
   function csv(){
-    var t=totals(),L=[["Card Type","Received",1,2,3,4,"Total","Returned","Damaged","Printed","Remaining"]];
+    var t=totals(),L=[["Card Type","Received",1,2,3,4,5,6,"Total","Returned","Damaged","Printed","Remaining"]];
     rows.forEach(function(r){L.push([r[0],r[1]].concat(r[2],[sum(r[2]),r[3],r[4],printed(r),r[1]-sum(r[2])]));});
     L.push(["TOTAL",t.rc].concat(t.col,[t.g,t.rt,t.dm,t.pr,t.rem]));
     return "\ufeff"+L.map(function(r){return r.join(",");}).join("\r\n");
@@ -292,7 +293,7 @@ button.danger{color:var(--bad)}
     'tbody th{background:#f3f6fa;text-align:left}td.t{background:#f3f6fa;font-weight:700}td.r{background:#eaf2ff;font-weight:700}'+
     '.n{margin-top:16px;font-size:14px;white-space:pre-wrap}@media print{body{margin:0}}</style></head><body>'+
     '<h1>جدول عدد البطاقات حسب النوع</h1><div class="m">التاريخ: '+esc(date)+(by?' &nbsp;|&nbsp; أعدّه: '+esc(by):'')+'</div>'+
-    '<table><thead><tr><th>Card Type</th><th>Received</th><th>1</th><th>2</th><th>3</th><th>4</th><th>Total</th><th>Remaining</th></tr></thead><tbody>'+body+
+    '<table><thead><tr><th>Card Type</th><th>Received</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>Total</th><th>Remaining</th></tr></thead><tbody>'+body+
     '</tbody><tfoot><tr><th>TOTAL</th><td>'+t.rc+'</td>'+t.col.map(function(v){return "<td>"+v+"</td>";}).join("")+'<td>'+t.g+'</td><td>'+t.rem+'</td></tr></tfoot></table>'+
     '<h2 style="font-size:15px;margin:22px 0 8px">الراجع والتالف والمطبوع</h2><table><thead><tr><th>Card Type</th><th>Received</th><th>Returned</th><th>Damaged</th><th>Printed</th></tr></thead><tbody>'+body2+
     '</tbody><tfoot><tr><th>TOTAL</th><td>'+t.rc+'</td><td>'+t.rt+'</td><td>'+t.dm+'</td><td>'+t.pr+'</td></tr></tfoot></table>'+
